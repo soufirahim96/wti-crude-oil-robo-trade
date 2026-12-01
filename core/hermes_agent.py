@@ -92,6 +92,10 @@ class HermesTradingAgent:
 
         self.last_flat_thought_key = ""
 
+        self.last_holding_gemini_ts = 0.0
+
+        self.last_holding_decision = None
+
     def _log_flat_thought(self, force: bool = False, **kwargs):
         """Throttle flat HOLD thought_journal writes to once every 30s unless forced or gate changes."""
         now = time.time()
@@ -579,11 +583,23 @@ class HermesTradingAgent:
 
         else:
 
-            # ACTIVE HOLDING: Live intra-candle updates to monitor trailing ratchet & TP/SL
+            # ACTIVE HOLDING: Throttle Gemini API calls to once every 20s (Python SL/TP/+5t Profit Lock still runs every 8s)
 
             self.locked_decision = None
 
-            decision = gemini_brain.evaluate_market(market_snapshot, model_tier=model_tier)
+            now_hold = time.time()
+
+            if self.last_holding_decision is None or (now_hold - self.last_holding_gemini_ts >= 20.0):
+
+                decision = gemini_brain.evaluate_market(market_snapshot, model_tier=model_tier)
+
+                self.last_holding_decision = decision
+
+                self.last_holding_gemini_ts = now_hold
+
+            else:
+
+                decision = self.last_holding_decision
 
             action = decision.get("action", "HOLD")
 
