@@ -807,6 +807,51 @@ class HermesTradingAgent:
 
                 return {"timestamp": time.time(), "action": "HOLD", "reason": hold_reason}
 
+        # Wholesale 75% Retest Zone Filter (Strict Anti-Chase: even during 5m Strong Trend Override, block top/bottom 25%)
+        sz_nums = re.findall(r"\$?(\d+\.\d+)", str(syn.get("safe_zone_range", "")))
+        if len(sz_nums) >= 2:
+            z_low, z_high = sorted([float(sz_nums[0]), float(sz_nums[1])])
+            z_buy_max = round(z_low + 0.75 * (z_high - z_low), 2)
+            z_sell_min = round(z_high - 0.75 * (z_high - z_low), 2)
+            if action == "BUY" and ticker["price"] > z_buy_max:
+                hold_reason = f"Wholesale 75% Gate: Price (${ticker['price']}) is in top 25% of 5m Retest Zone (${z_low:.2f}-${z_high:.2f}). Waiting for wholesale pullback <= ${z_buy_max:.2f}."
+                self._log_flat_thought(
+                    force=(is_new_15m_candle or pullback_invalidated),
+                    symbol=symbol,
+                    price=ticker["price"],
+                    rsi=features.get("rsi", 0.0),
+                    trend=features.get("trend"),
+                    action="HOLD",
+                    confidence=0.0,
+                    reasoning=hold_reason,
+                    key_used="WHOLESALE_75_GATE",
+                    safe_zone=safe_zone,
+                    ticks_target=ticks_target,
+                    plan_a=plan_a,
+                    plan_b=plan_b,
+                    plan_c=plan_c
+                )
+                return {"timestamp": time.time(), "action": "HOLD", "reason": hold_reason}
+            if action == "SELL" and ticker["price"] < z_sell_min:
+                hold_reason = f"Wholesale 75% Gate: Price (${ticker['price']}) is in bottom 25% of 5m Retest Zone (${z_low:.2f}-${z_high:.2f}). Waiting for wholesale rally >= ${z_sell_min:.2f}."
+                self._log_flat_thought(
+                    force=(is_new_15m_candle or pullback_invalidated),
+                    symbol=symbol,
+                    price=ticker["price"],
+                    rsi=features.get("rsi", 0.0),
+                    trend=features.get("trend"),
+                    action="HOLD",
+                    confidence=0.0,
+                    reasoning=hold_reason,
+                    key_used="WHOLESALE_75_GATE",
+                    safe_zone=safe_zone,
+                    ticks_target=ticks_target,
+                    plan_a=plan_a,
+                    plan_b=plan_b,
+                    plan_c=plan_c
+                )
+                return {"timestamp": time.time(), "action": "HOLD", "reason": hold_reason}
+
         if action == "BUY":
 
             if current_pos:
