@@ -489,6 +489,14 @@ class HermesTradingAgent:
 
         aligned_bias = str(syn.get("aligned_bias", "SHORT")).upper()
 
+        # 5m Strong Trend Override: if 5m already has a strong trend (ADX7 >= 23), shift bias to 5m even if 15m lags
+        m5_trend = str(features.get("trend", "")).upper()
+        if adx_val >= 23.0:
+            if "STRONG_BULLISH" in m5_trend:
+                aligned_bias = "LONG"
+            elif "STRONG_BEARISH" in m5_trend:
+                aligned_bias = "SHORT"
+
         ema_18 = features.get("ema_18", ticker["price"])
 
         pullback_invalidated = False
