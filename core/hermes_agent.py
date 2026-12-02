@@ -583,13 +583,13 @@ class HermesTradingAgent:
 
         else:
 
-            # ACTIVE HOLDING: Throttle Gemini API calls to once every 20s (Python SL/TP/+5t Profit Lock still runs every 8s)
+            # ACTIVE HOLDING: Throttle Gemini API calls to once every 60s (Python SL/TP/+5t Profit Lock still runs every 8s)
 
             self.locked_decision = None
 
             now_hold = time.time()
 
-            if self.last_holding_decision is None or (now_hold - self.last_holding_gemini_ts >= 20.0):
+            if self.last_holding_decision is None or (now_hold - self.last_holding_gemini_ts >= 60.0):
 
                 decision = gemini_brain.evaluate_market(market_snapshot, model_tier=model_tier)
 
